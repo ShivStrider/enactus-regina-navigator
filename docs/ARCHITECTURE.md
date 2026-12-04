@@ -2,7 +2,7 @@
 
 This repository implements Enactus Regina Navigator as an MCP integration only, not a standalone web application. MCP connects approved organizational knowledge to compatible AI clients.
 
-Components: MCP server with read-only tools; stdio transport for local clients; Streamable HTTP for hosted clients; SQLite storage with SQL migrations; approved knowledge documents, initiatives, projects, events, and non-personal action items; bearer authentication for HTTP.
+Components: MCP server with read-only tools; stdio transport for local clients; Streamable HTTP for hosted clients; SQLite storage with SQL migrations; approved knowledge documents, initiatives, projects, events, and non-personal action items; bearer authentication for HTTP; MCP server instructions and prompts carried over from the original custom GPT; a validated content importer (src/content.ts).
 
 Request flow: client -> MCP transport -> input validation -> read-only query -> approved records -> structured MCP response.
 
