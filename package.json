@@ -17,7 +17,8 @@
     "test": "vitest run",
     "db:migrate": "tsx src/migrate.ts",
     "content:import": "tsx src/import-content.ts",
-    "content:import:built": "node dist/import-content.js"
+    "content:import:built": "node dist/import-content.js",
+    "skill:build": "tsx src/build-skill-cli.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",
@@ -28,6 +29,7 @@
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.15.30",
+    "fflate": "^0.8.3",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"
