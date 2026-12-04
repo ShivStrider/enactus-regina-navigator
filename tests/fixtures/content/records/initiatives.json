@@ -1,0 +1,9 @@
+[
+  {
+    "id": "test-initiative",
+    "name": "Test initiative",
+    "summary": "Synthetic initiative used only in automated tests.",
+    "status": "active",
+    "source_uri": "fixture.json"
+  }
+]
