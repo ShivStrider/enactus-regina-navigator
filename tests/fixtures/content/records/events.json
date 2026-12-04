@@ -1,0 +1,10 @@
+[
+  {
+    "id": "test-event",
+    "title": "Test event",
+    "starts_at": "2026-03-14T18:00:00-06:00",
+    "location": null,
+    "summary": "Synthetic event used only in automated tests.",
+    "source_uri": "fixture.json"
+  }
+]
