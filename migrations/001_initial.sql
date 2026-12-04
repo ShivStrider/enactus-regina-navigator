@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS knowledge_documents (id TEXT PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL,category TEXT NOT NULL DEFAULT 'general',source_uri TEXT,visibility TEXT NOT NULL DEFAULT 'approved',updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS initiatives (id TEXT PRIMARY KEY,name TEXT NOT NULL,summary TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'active',source_uri TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY,initiative_id TEXT REFERENCES initiatives(id) ON DELETE SET NULL,name TEXT NOT NULL,summary TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'active',source_uri TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY,title TEXT NOT NULL,starts_at TEXT,location TEXT,summary TEXT NOT NULL DEFAULT '',source_uri TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS action_items (id TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'open',due_at TEXT,source_uri TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS idx_documents_category ON knowledge_documents(category);
+CREATE INDEX IF NOT EXISTS idx_initiatives_status ON initiatives(status);
+CREATE INDEX IF NOT EXISTS idx_projects_initiative ON projects(initiative_id);
+CREATE INDEX IF NOT EXISTS idx_events_starts_at ON events(starts_at);
+CREATE INDEX IF NOT EXISTS idx_action_items_status ON action_items(status);
