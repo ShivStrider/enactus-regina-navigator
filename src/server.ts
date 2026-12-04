@@ -15,7 +15,7 @@ function registerPrompts(server:McpServer,db:Db):void {
   }
 }
 
-/** Build an MCP server. When a database is passed in, the caller owns it and close() leaves it open. */
+// Build an MCP server. When a database is passed in, the caller owns it and close() leaves it open.
 export function createNavigatorServer(db?:Db):NavigatorApp {
   const owned=!db;
   const database=db??openDatabase();

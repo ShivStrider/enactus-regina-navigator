@@ -74,6 +74,7 @@ id: <same as filename without .md>
 title: <human title>
 category: <one of: handbook, policy, process, funding, history, program, partner, competition, event, faq, general>
 source_uri: <original file name, or URL if the source is a public web page>
+status: <current, or historical if the document describes a past academic year>
 ---
 <body in Markdown>
 Split long files into sections of roughly 300–1,500 words, one file per section, so search results stay focused. Keep tables as Markdown tables.

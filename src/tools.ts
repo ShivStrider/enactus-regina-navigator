@@ -6,13 +6,11 @@ import {getInstructions,getProfileValue} from "./profile.js";
 const result=(value:unknown)=>({content:[{type:"text" as const,text:JSON.stringify(value,null,2)}]});
 const readOnly={readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false} as const;
 
-/** Escape LIKE wildcards so user text is matched literally (used with ESCAPE '\'). */
+// Escape LIKE wildcards so user text is matched literally (used with ESCAPE '\').
 export function likePattern(query:string):string { return "%"+query.replace(/[\\%_]/g,m=>"\\"+m)+"%"; }
 
-/**
- * Turn free text into a safe FTS5 query: each word becomes a quoted prefix term; "all" requires
- * every term, "any" requires at least one (ranked by relevance). Returns undefined when the text has no searchable words.
- */
+// Turn free text into a safe FTS5 query: each word becomes a quoted prefix term; "all" requires
+// every term, "any" requires at least one (ranked by relevance). Returns undefined when the text has no searchable words.
 export function ftsQuery(text:string,mode:"all"|"any"="all"):string|undefined {
   const words=text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.filter(w=>!STOP_WORDS.has(w));
   if(!words?.length)return undefined;
@@ -65,11 +63,11 @@ export function registerTools(server:McpServer,db:Db):void {
 
   server.registerTool("search_knowledge",{
     title:"Search knowledge",
-    description:"Search approved knowledge documents (policies, funding, competitions, projects, sponsorship, events). Accepts natural-language keywords; results are ranked by relevance and include a short snippet. Use get_knowledge_document to read a full document.",
+    description:"Search approved knowledge documents (policies, funding, competitions, projects, sponsorship, events). Accepts natural-language keywords; results are ranked by relevance and include a short snippet. Current documents rank before historical ones. A result with status \"historical\" describes a past year: prefer current documents, and say so when an answer relies on historical material. Use get_knowledge_document to read a full document.",
     annotations:{title:"Search knowledge",...readOnly},
     inputSchema:{query:z.string().trim().min(1).max(200),limit:z.number().int().min(1).max(50).optional().default(10)}
   },async({query,limit})=>{
-    const fts=db.prepare("SELECT d.id,d.title,d.category,d.source_uri,d.updated_at,snippet(knowledge_fts,1,'**','**',' … ',24) AS snippet FROM knowledge_fts JOIN knowledge_documents d ON d.rowid=knowledge_fts.rowid WHERE knowledge_fts MATCH ? AND d.visibility='approved' ORDER BY bm25(knowledge_fts,5.0,1.0,2.0) LIMIT ?");
+    const fts=db.prepare("SELECT d.id,d.title,d.status,d.category,d.source_uri,d.updated_at,snippet(knowledge_fts,1,'**','**',' … ',24) AS snippet FROM knowledge_fts JOIN knowledge_documents d ON d.rowid=knowledge_fts.rowid WHERE knowledge_fts MATCH ? AND d.visibility='approved' ORDER BY d.status='historical',bm25(knowledge_fts,5.0,1.0,2.0) LIMIT ?");
     let rows:unknown[]=[];let matched="all words";
     for(const mode of ["all","any"] as const){
       const match=ftsQuery(query,mode);
@@ -81,7 +79,7 @@ export function registerTools(server:McpServer,db:Db):void {
       // Fallback: literal substring match (catches punctuation-heavy queries such as "$300" or "ED 191").
       const p=likePattern(query);
       matched="literal text";
-      rows=db.prepare("SELECT id,title,category,source_uri,updated_at,substr(body,1,300) AS snippet FROM knowledge_documents WHERE visibility='approved' AND (title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\') ORDER BY updated_at DESC LIMIT ?").all(p,p,p,limit);
+      rows=db.prepare("SELECT id,title,status,category,source_uri,updated_at,substr(body,1,300) AS snippet FROM knowledge_documents WHERE visibility='approved' AND (title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\') ORDER BY status='historical',updated_at DESC LIMIT ?").all(p,p,p,limit);
     }
     return result({query,matched:rows.length?matched:"none",count:rows.length,results:rows});
   });
@@ -92,7 +90,7 @@ export function registerTools(server:McpServer,db:Db):void {
     annotations:{title:"Get knowledge document",...readOnly},
     inputSchema:{id:z.string().trim().min(1).max(100)}
   },async({id})=>{
-    const row=db.prepare("SELECT id,title,body,category,source_uri,updated_at FROM knowledge_documents WHERE id=? AND visibility='approved'").get(id);
+    const row=db.prepare("SELECT id,title,status,body,category,source_uri,updated_at FROM knowledge_documents WHERE id=? AND visibility='approved'").get(id);
     return result(row??{error:"Document not found",id});
   });
 

@@ -3,15 +3,13 @@ import {basename,join} from "node:path";
 import {z} from "zod";
 import type {Db} from "./storage/database.js";
 
-/*
- * Content bundle layout (every part optional):
- *   profile.json                 custom GPT name, description, instructions, conversation starters, actions
- *   knowledge/*.md               one approved document per file, with a front-matter header
- *   records/initiatives.json     arrays of records matching the tables in migrations/
- *   records/projects.json
- *   records/events.json
- *   records/action_items.json
- */
+// Content bundle layout (every part optional):
+//   profile.json                 custom GPT name, description, instructions, conversation starters, actions
+//   knowledge/*.md               one approved document per file, with a front-matter header
+//   records/initiatives.json     arrays of records matching the tables in migrations/
+//   records/projects.json
+//   records/events.json
+//   records/action_items.json
 
 const id=z.string().trim().min(1).max(100).regex(/^[a-z0-9][a-z0-9._-]*$/,"ids must be lowercase letters, digits, '.', '_' or '-'");
 const text=(max:number)=>z.string().trim().max(max);
@@ -36,9 +34,9 @@ const schemas={
 type RecordTable=keyof typeof schemas;
 const RECORD_TABLES=Object.keys(schemas) as RecordTable[];
 
-const docSchema=z.object({id,title:text(300).min(1),category:text(100).optional().default("general"),source_uri:optionalText(1000),visibility:z.enum(["approved","draft"]).optional().default("approved"),body:text(200_000).min(1)});
+const docSchema=z.object({id,title:text(300).min(1),category:text(100).optional().default("general"),source_uri:optionalText(1000),visibility:z.enum(["approved","draft"]).optional().default("approved"),status:z.enum(["current","historical"]).optional().default("current"),body:text(200_000).min(1)});
 
-/** Minimal front-matter parser: a leading '---' block of `key: value` lines. */
+// Minimal front-matter parser: a leading '---' block of `key: value` lines.
 export function parseFrontMatter(raw:string):{meta:Record<string,string>;body:string} {
   const m=/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(raw.replace(/^﻿/,""));
   if(!m)return {meta:{},body:raw};
@@ -135,7 +133,7 @@ export function importContent(db:Db,dir:string,opts:ImportOptions={}):ImportRepo
       const ins=db.prepare("INSERT INTO prompts(name,title,description,text) VALUES (?,?,?,?)");
       starters.forEach((s,i)=>ins.run("starter_"+String(i+1).padStart(2,"0")+"_"+slug(s),s.length>80?s.slice(0,77)+"...":s,"Conversation starter from the original custom GPT",s));
     }
-    const upsertDoc=db.prepare("INSERT INTO knowledge_documents(id,title,body,category,source_uri,visibility,updated_at) VALUES (@id,@title,@body,@category,@source_uri,@visibility,CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET title=excluded.title,body=excluded.body,category=excluded.category,source_uri=excluded.source_uri,visibility=excluded.visibility,updated_at=excluded.updated_at");
+    const upsertDoc=db.prepare("INSERT INTO knowledge_documents(id,title,body,category,source_uri,visibility,status,updated_at) VALUES (@id,@title,@body,@category,@source_uri,@visibility,@status,CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET title=excluded.title,body=excluded.body,category=excluded.category,source_uri=excluded.source_uri,visibility=excluded.visibility,status=excluded.status,updated_at=excluded.updated_at");
     for(const d of docs)upsertDoc.run(d);
     for(const table of RECORD_TABLES){
       const rows=records[table];if(!rows?.length)continue;

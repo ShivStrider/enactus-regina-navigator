@@ -80,4 +80,20 @@ describe("MCP tools",()=>{
     expect(ftsQuery("the and of")).toBeUndefined();
     expect(ftsQuery("a b","any")).toBe('"b"*');
   });
+
+  it("ranks current documents before historical ones and labels them",async()=>{
+    const db=memoryDb();
+    const d=mkdtempSync(join(tmpdir(),"nav-"));
+    cpSync(fixtures,d,{recursive:true});
+    // The historical document is the stronger text match, so only the status ordering can put the current one first.
+    writeFileSync(join(d,"knowledge/old.md"),"---\nid: old\ntitle: Regionals regionals plan\nstatus: historical\n---\nRegionals regionals regionals in 2026.\n");
+    writeFileSync(join(d,"knowledge/new.md"),"---\nid: new\ntitle: Chapter overview\n---\nRegionals is in March 2027.\n");
+    importContent(db,d);
+    const {client,close}=await connect(db);cleanup=close;
+    const r=parse(await client.callTool({name:"search_knowledge",arguments:{query:"regionals"}}));
+    expect(r.results.map((x:{id:string})=>x.id).slice(0,2)).toEqual(["new","old"]);
+    expect(r.results[1].status).toBe("historical");
+    expect(client.getInstructions()).toContain("historical");
+  });
 });
+
