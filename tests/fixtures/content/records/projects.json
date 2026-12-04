@@ -1,0 +1,10 @@
+[
+  {
+    "id": "test-project",
+    "initiative_id": "test-initiative",
+    "name": "Test project",
+    "summary": "Synthetic project used only in automated tests.",
+    "status": "planned",
+    "source_uri": "fixture.json"
+  }
+]
