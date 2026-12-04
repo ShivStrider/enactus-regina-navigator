@@ -9,6 +9,17 @@ const readOnly={readOnlyHint:true,destructiveHint:false,idempotentHint:true,open
 /** Escape LIKE wildcards so user text is matched literally (used with ESCAPE '\'). */
 export function likePattern(query:string):string { return "%"+query.replace(/[\\%_]/g,m=>"\\"+m)+"%"; }
 
+/**
+ * Turn free text into a safe FTS5 query: each word becomes a quoted prefix term; "all" requires
+ * every term, "any" requires at least one (ranked by relevance). Returns undefined when the text has no searchable words.
+ */
+export function ftsQuery(text:string,mode:"all"|"any"="all"):string|undefined {
+  const words=text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.filter(w=>!STOP_WORDS.has(w));
+  if(!words?.length)return undefined;
+  return [...new Set(words)].slice(0,12).map(w=>'"'+w+'"*').join(mode==="all"?" ":" OR ");
+}
+const STOP_WORDS=new Set(["a","an","and","are","for","how","in","is","of","on","or","our","the","to","what","when","where","which","who","with"]);
+
 type ListTable="initiatives"|"projects"|"events"|"action_items";
 function listTool(server:McpServer,db:Db,name:string,title:string,description:string,table:ListTable,order:string,columns:string[]):void {
   server.registerTool(name,{title,description,annotations:{title,...readOnly},inputSchema:{
@@ -54,13 +65,35 @@ export function registerTools(server:McpServer,db:Db):void {
 
   server.registerTool("search_knowledge",{
     title:"Search knowledge",
-    description:"Search approved knowledge documents by title, content, or category.",
+    description:"Search approved knowledge documents (policies, funding, competitions, projects, sponsorship, events). Accepts natural-language keywords; results are ranked by relevance and include a short snippet. Use get_knowledge_document to read a full document.",
     annotations:{title:"Search knowledge",...readOnly},
     inputSchema:{query:z.string().trim().min(1).max(200),limit:z.number().int().min(1).max(50).optional().default(10)}
   },async({query,limit})=>{
-    const p=likePattern(query);
-    const rows=db.prepare("SELECT id,title,body,category,source_uri,updated_at FROM knowledge_documents WHERE visibility='approved' AND (title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\') ORDER BY updated_at DESC LIMIT ?").all(p,p,p,limit);
-    return result({query,count:rows.length,results:rows});
+    const fts=db.prepare("SELECT d.id,d.title,d.category,d.source_uri,d.updated_at,snippet(knowledge_fts,1,'**','**',' … ',24) AS snippet FROM knowledge_fts JOIN knowledge_documents d ON d.rowid=knowledge_fts.rowid WHERE knowledge_fts MATCH ? AND d.visibility='approved' ORDER BY bm25(knowledge_fts,5.0,1.0,2.0) LIMIT ?");
+    let rows:unknown[]=[];let matched="all words";
+    for(const mode of ["all","any"] as const){
+      const match=ftsQuery(query,mode);
+      if(!match)break;
+      rows=fts.all(match,limit);
+      if(rows.length){matched=mode==="all"?"all words":"some words";break;}
+    }
+    if(!rows.length){
+      // Fallback: literal substring match (catches punctuation-heavy queries such as "$300" or "ED 191").
+      const p=likePattern(query);
+      matched="literal text";
+      rows=db.prepare("SELECT id,title,category,source_uri,updated_at,substr(body,1,300) AS snippet FROM knowledge_documents WHERE visibility='approved' AND (title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\') ORDER BY updated_at DESC LIMIT ?").all(p,p,p,limit);
+    }
+    return result({query,matched:rows.length?matched:"none",count:rows.length,results:rows});
+  });
+
+  server.registerTool("get_knowledge_document",{
+    title:"Get knowledge document",
+    description:"Read the full text of one approved knowledge document by its exact ID (from search_knowledge).",
+    annotations:{title:"Get knowledge document",...readOnly},
+    inputSchema:{id:z.string().trim().min(1).max(100)}
+  },async({id})=>{
+    const row=db.prepare("SELECT id,title,body,category,source_uri,updated_at FROM knowledge_documents WHERE id=? AND visibility='approved'").get(id);
+    return result(row??{error:"Document not found",id});
   });
 
   for(const [tool,table,label] of [["get_initiative","initiatives","Initiative"],["get_project","projects","Project"],["get_event","events","Event"]] as const){

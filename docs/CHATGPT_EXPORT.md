@@ -35,11 +35,14 @@ INPUTS
 
 HARD RULES
 1. Never invent anything. Every value must come from the inputs. If something is unknown, omit the optional field or use null. Do not guess dates, statuses, locations, or ids of things that are not in the inputs.
-2. Copy the GPT instructions VERBATIM into profile.json. Do not summarize, reword, or "improve" them.
-3. Remove all personal information: names of individual members tied to roles or tasks, personal emails, phone numbers, addresses, student numbers, grades, HR/health notes. Replace with a role ("the VP Projects") or drop it. Remove passwords, API keys, tokens, and auth settings entirely.
+2. Copy the GPT instructions VERBATIM into profile.json. Do not summarize, reword, "improve", or redact them, even if they name people: rule 3 does not apply to the instructions. Instead, list any names they contain in REVIEW.md so the owner can decide.
+3. In knowledge files and records (not the instructions), remove all personal information: names of individual members tied to roles or tasks, personal emails, phone numbers, addresses, student numbers, grades, HR/health notes. Replace with a role ("the VP Projects") or drop it. Remove passwords, API keys, tokens, and auth settings entirely.
 4. Public organizational contact addresses may stay, but list each one in REVIEW.md.
 5. Keep text in the original language and wording. You may fix only formatting (headings, lists, tables) when converting to Markdown.
 6. When two sources conflict, keep both facts, note the conflict in REVIEW.md, and do not resolve it yourself.
+7. Never draft a description or conversation starters. If they were not supplied, leave them out and say so in REVIEW.md.
+8. Check every date you write that includes a weekday (e.g. "Saturday, March 7"). If the weekday does not match the year, keep the source text and flag it in REVIEW.md.
+9. Mark content from past academic years as historical: say so in the text, and never present past deadlines, prices, or schedules as current.
 
 OUTPUT: a folder named content/ with exactly this layout (omit any file that would be empty):
 
@@ -69,7 +72,7 @@ knowledge/<id>.md: Markdown with this exact header, then the body:
 ---
 id: <same as filename without .md>
 title: <human title>
-category: <one of: handbook, policy, process, history, program, partner, competition, faq, general>
+category: <one of: handbook, policy, process, funding, history, program, partner, competition, event, faq, general>
 source_uri: <original file name, or URL if the source is a public web page>
 ---
 <body in Markdown>
@@ -79,8 +82,8 @@ records/initiatives.json: array of {"id","name","summary","status","source_uri"}
 records/projects.json: array of {"id","initiative_id" (an id from initiatives.json, or null),"name","summary","status","source_uri"}
 records/events.json: array of {"id","title","starts_at","location","summary","source_uri"}
 records/action_items.json: array of {"id","title","description","status","due_at","source_uri"}. No assignee names.
-"status" is a short lowercase word (active, completed, paused, planned, open, done). If it is not stated, use "active" for initiatives/projects and "open" for action items, and list each defaulted status in REVIEW.md.
-Only create a record when the source clearly describes that initiative/project/event/action item. Everything else goes in knowledge/.
+"status" is a short lowercase word (active, completed, historical, paused, planned, open, done). Use "historical" when the source calls something previous or past. If the status is not stated at all, use "unknown" (never guess "active"), and list it in REVIEW.md.
+Only create a record when the source clearly describes that initiative/project/event/action item. Everything else goes in knowledge/. Only create an action item for a concrete task written in a source document, never from the GPT instructions, and never for a deadline that has already passed.
 JSON files must be valid JSON (double quotes, no comments, no trailing commas).
 
 REVIEW.md must list:
