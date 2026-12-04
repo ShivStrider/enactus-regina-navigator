@@ -1,0 +1,8 @@
+{
+  "name": "Test Navigator",
+  "description": "Fixture used by automated tests.",
+  "instructions": "TEST INSTRUCTION",
+  "conversation_starters": ["What initiatives exist?", "Show upcoming events."],
+  "actions": [],
+  "source_notes": "Synthetic test fixture; contains no real organizational information."
+}
